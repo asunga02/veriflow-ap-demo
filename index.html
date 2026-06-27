@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>VeriFlow — AP Invoice Verification</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css" />
+<style>
+:root {
+  --color-background-primary: #ffffff;
+  --color-background-secondary: #f5f5f3;
+  --color-background-tertiary: #eeece6;
+  --color-background-info: #e6f1fb;
+  --color-background-danger: #fcebeb;
+  --color-background-warning: #faeeda;
+  --color-background-success: #eaf3de;
+  --color-text-primary: #1a1a19;
+  --color-text-secondary: #6b6b68;
+  --color-text-tertiary: #9e9e9b;
+  --color-text-info: #185fa5;
+  --color-text-danger: #a32d2d;
+  --color-text-warning: #854f0b;
+  --color-text-success: #3b6d11;
+  --color-border-tertiary: rgba(0,0,0,0.12);
+  --color-border-secondary: rgba(0,0,0,0.22);
+  --color-border-primary: rgba(0,0,0,0.32);
+  --color-border-info: #85b7eb;
+  --color-border-danger: #f09595;
+  --color-border-warning: #fac775;
+  --color-border-success: #97c459;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  --border-radius-md: 8px;
+  --border-radius-lg: 12px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-background-primary: #1c1c1a;
+    --color-background-secondary: #252523;
+    --color-background-tertiary: #141413;
+    --color-background-info: #042c53;
+    --color-background-danger: #501313;
+    --color-background-warning: #412402;
+    --color-background-success: #173404;
+    --color-text-primary: #f0ede6;
+    --color-text-secondary: #9e9e9b;
+    --color-text-tertiary: #6b6b68;
+    --color-text-info: #85b7eb;
+    --color-text-danger: #f09595;
+    --color-text-warning: #fac775;
+    --color-text-success: #97c459;
+    --color-border-tertiary: rgba(255,255,255,0.1);
+    --color-border-secondary: rgba(255,255,255,0.18);
+    --color-border-primary: rgba(255,255,255,0.28);
+    --color-border-info: #0c447c;
+    --color-border-danger: #791f1f;
+    --color-border-warning: #633806;
+    --color-border-success: #27500a;
+  }
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; font-family: var(--font-sans); background: var(--color-background-tertiary); display: flex; align-items: center; justify-content: center; padding: 24px; }
+.diff-old { background: #fce8e8; color: #8b2020; }
+.diff-new { background: #e3f7e8; color: #1a5e2a; }
+@media (prefers-color-scheme: dark) {
+  .diff-old { background: #3d1515; color: #f4a0a0; }
+  .diff-new { background: #142b18; color: #85d9a0; }
+}
+
+/* ── layout ── */
+.app{display:flex;height:740px;width:100%;max-width:1100px;border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);overflow:hidden;background:var(--color-background-tertiary)}
+.sidebar{width:200px;background:var(--color-background-primary);border-right:0.5px solid var(--color-border-tertiary);display:flex;flex-direction:column;flex-shrink:0}
+.logo{padding:14px 16px;border-bottom:0.5px solid var(--color-border-tertiary);display:flex;align-items:center;gap:8px}
+.logo-mark{width:26px;height:26px;border-radius:6px;background:#185FA5;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.logo-mark i{color:#fff;font-size:14px}
+.logo-text{font-size:13px;font-weight:500;color:var(--color-text-primary)}
+.logo-sub{font-size:10px;color:var(--color-text-secondary)}
+.nav-section{padding:6px 0;border-bottom:0.5px solid var(--color-border-tertiary)}
+.nav-label{font-size:10px;color:var(--color-text-secondary);letter-spacing:.05em;text-transform:uppercase;padding:6px 16px 2px}
+.ni{display:flex;align-items:center;gap:9px;padding:7px 16px;font-size:13px;color:var(--color-text-secondary);cursor:pointer}
+.ni:hover,.ni.active{background:var(--color-background-secondary);color:var(--color-text-primary)}
+.ni.active{font-weight:500}
+.ni i{font-size:15px;flex-shrink:0}
+.nbadge{font-size:10px;margin-left:auto;border-radius:10px;padding:1px 6px;font-weight:500}
+.nb-d{background:var(--color-background-danger);color:var(--color-text-danger)}
+.nb-s{background:var(--color-background-success);color:var(--color-text-success)}
+.nb-g{background:var(--color-background-secondary);color:var(--color-text-secondary)}
+.clock-block{margin-top:auto;padding:12px 16px;border-top:0.5px solid var(--color-border-tertiary)}
+.clock-label{font-size:10px;color:var(--color-text-secondary)}
+.clock-val{font-size:17px;font-weight:500;color:var(--color-text-primary);margin-top:2px}
+.clock-sub{font-size:10px;color:var(--color-text-secondary);margin-top:1px}
+.clock-bar{height:3px;border-radius:2px;background:var(--color-background-secondary);margin-top:6px;overflow:hidden}
+.clock-fill{height:100%;width:32%;border-radius:2px;background:#ef9f27}
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+.topbar{padding:10px 18px;border-bottom:0.5px solid var(--color-border-tertiary);background:var(--color-background-primary);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.topbar-title{font-size:14px;font-weight:500;color:var(--color-text-primary)}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:12px 18px;background:var(--color-background-primary);border-bottom:0.5px solid var(--color-border-tertiary);flex-shrink:0}
+.mc{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:9px 12px}
+.ml{font-size:10px;color:var(--color-text-secondary);margin-bottom:3px}
+.mv{font-size:20px;font-weight:500;color:var(--color-text-primary)}
+.ms{font-size:10px;color:var(--color-text-secondary);margin-top:1px}
+.mv-d{color:var(--color-text-danger)}.mv-w{color:var(--color-text-warning)}.mv-s{color:var(--color-text-success)}
+.content{flex:1;display:flex;overflow:hidden;min-height:0}
+.list-col{width:272px;flex-shrink:0;border-right:0.5px solid var(--color-border-tertiary);background:var(--color-background-primary);display:flex;flex-direction:column;overflow:hidden}
+.ftabs{display:flex;border-bottom:0.5px solid var(--color-border-tertiary);flex-shrink:0}
+.ft{flex:1;text-align:center;padding:7px 2px;font-size:11px;cursor:pointer;color:var(--color-text-secondary);border-bottom:2px solid transparent}
+.ft.active{color:var(--color-text-primary);border-bottom:2px solid var(--color-text-primary);font-weight:500}
+.inv-scroll{overflow-y:auto;flex:1}
+.irow{padding:10px 14px;border-bottom:0.5px solid var(--color-border-tertiary);cursor:pointer;user-select:none}
+.irow:hover{background:var(--color-background-secondary)}
+.irow.sel-d{background:var(--color-background-secondary);border-left:3px solid #e24b4a;padding-left:11px}
+.irow.sel-w{background:var(--color-background-secondary);border-left:3px solid #ef9f27;padding-left:11px}
+.irow.sel-s{background:var(--color-background-secondary);border-left:3px solid #639922;padding-left:11px}
+.itop{display:flex;justify-content:space-between;align-items:flex-start;gap:6px;margin-bottom:3px}
+.ivendor{font-size:12px;font-weight:500;color:var(--color-text-primary);line-height:1.3}
+.iamt{font-size:12px;font-weight:500;color:var(--color-text-primary);white-space:nowrap}
+.imeta{display:flex;justify-content:space-between;align-items:center}
+.iid{font-size:10px;color:var(--color-text-secondary)}
+.pill{font-size:10px;padding:2px 7px;border-radius:10px;font-weight:500;white-space:nowrap;display:inline-block}
+.p-d{background:var(--color-background-danger);color:var(--color-text-danger)}
+.p-w{background:var(--color-background-warning);color:var(--color-text-warning)}
+.p-s{background:var(--color-background-success);color:var(--color-text-success)}
+.p-g{background:var(--color-background-secondary);color:var(--color-text-secondary)}
+.detail-col{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+.detail-empty{display:flex;align-items:center;justify-content:center;height:100%;flex-direction:column;gap:8px;color:var(--color-text-secondary);font-size:13px}
+.dtabs{display:flex;border-bottom:0.5px solid var(--color-border-tertiary);background:var(--color-background-primary);flex-shrink:0}
+.dt{padding:8px 15px;font-size:12px;cursor:pointer;color:var(--color-text-secondary);border-bottom:2px solid transparent;white-space:nowrap}
+.dt:hover,.dt.active{color:var(--color-text-primary)}
+.dt.active{border-bottom:2px solid var(--color-text-primary);font-weight:500}
+.dpane{flex:1;overflow-y:auto}
+.dhead{padding:12px 18px;border-bottom:0.5px solid var(--color-border-tertiary);background:var(--color-background-primary)}
+.dh-row{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:5px}
+.dh-vendor{font-size:15px;font-weight:500;color:var(--color-text-primary)}
+.checks-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:12px 18px;border-bottom:0.5px solid var(--color-border-tertiary)}
+.cc{border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:8px 10px}
+.cc-name{font-size:10px;color:var(--color-text-secondary);margin-bottom:4px;display:flex;align-items:center;gap:4px}
+.cc-res{font-size:12px;font-weight:500}
+.cc-det{font-size:10px;color:var(--color-text-secondary);margin-top:2px;line-height:1.4}
+.ok{color:var(--color-text-success)}.fail{color:var(--color-text-danger)}.warn{color:var(--color-text-warning)}
+.section{padding:12px 18px;border-bottom:0.5px solid var(--color-border-tertiary)}
+.slabel{font-size:10px;font-weight:500;color:var(--color-text-secondary);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px}
+.ecard{border-radius:var(--border-radius-md);padding:12px 14px;border:0.5px solid}
+.ecard-d{border-color:var(--color-border-danger);background:var(--color-background-danger)}
+.ecard-w{border-color:var(--color-border-warning);background:var(--color-background-warning)}
+.ecard-s{border-color:var(--color-border-success);background:var(--color-background-success)}
+.erow{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:6px}
+.erow:last-child{margin-bottom:0}
+.ek{font-size:11px;color:var(--color-text-secondary);flex-shrink:0}
+.ev{font-size:11px;color:var(--color-text-primary);text-align:right;max-width:62%}
+.ev-d{color:var(--color-text-danger);font-weight:500}.ev-s{color:var(--color-text-success);font-weight:500}.ev-w{color:var(--color-text-warning);font-weight:500}
+.diff{font-family:var(--font-mono);font-size:10px;border-radius:6px;overflow:hidden;margin-top:6px}
+.diff-old,.diff-new{padding:3px 8px}
+.abar{padding:10px 18px;border-top:0.5px solid var(--color-border-tertiary);display:flex;gap:8px;background:var(--color-background-primary);flex-shrink:0;flex-wrap:wrap}
+.btn-p{padding:7px 14px;border-radius:var(--border-radius-md);font-size:12px;font-weight:500;cursor:pointer;border:none;background:var(--color-text-primary);color:var(--color-background-primary)}
+.btn-s{padding:7px 14px;border-radius:var(--border-radius-md);font-size:12px;cursor:pointer;border:0.5px solid var(--color-border-secondary);background:transparent;color:var(--color-text-primary)}
+.btn-d{padding:7px 14px;border-radius:var(--border-radius-md);font-size:12px;cursor:pointer;border:none;background:var(--color-background-danger);color:var(--color-text-danger);font-weight:500}
+.btn-ok{padding:7px 14px;border-radius:var(--border-radius-md);font-size:12px;cursor:pointer;border:none;background:var(--color-background-success);color:var(--color-text-success);font-weight:500}
+.pipe-row{display:flex;align-items:stretch;gap:0;margin-bottom:12px}
+.ps{flex:1}
+.psi{padding:8px 4px;border:0.5px solid var(--color-border-tertiary);background:var(--color-background-primary);text-align:center;height:100%}
+.ps:first-child .psi{border-radius:var(--border-radius-md) 0 0 var(--border-radius-md)}
+.ps:last-child .psi{border-radius:0 var(--border-radius-md) var(--border-radius-md) 0}
+.psi-done{background:var(--color-background-success);border-color:var(--color-border-success)}
+.psi-active{background:var(--color-background-warning);border-color:var(--color-border-warning)}
+.psi-blocked{background:var(--color-background-danger);border-color:var(--color-border-danger)}
+.psi-pending{background:var(--color-background-secondary)}
+.pnum-done{font-size:9px;font-weight:500;color:var(--color-text-success)}
+.pnum-blocked{font-size:9px;font-weight:500;color:var(--color-text-danger)}
+.pnum-active{font-size:9px;font-weight:500;color:var(--color-text-warning)}
+.pnum-pending{font-size:9px;font-weight:500;color:var(--color-text-secondary)}
+.pname-done{font-size:9px;color:var(--color-text-success)}
+.pname-blocked{font-size:9px;color:var(--color-text-danger)}
+.pname-active{font-size:9px;color:var(--color-text-warning)}
+.pname-pending{font-size:9px;color:var(--color-text-secondary)}
+.ptable{border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);overflow:hidden}
+.ptrow{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:0.5px solid var(--color-border-tertiary);font-size:11px}
+.ptrow:last-child{border-bottom:none}
+.at-row{display:flex;gap:10px;padding:8px 0;border-bottom:0.5px solid var(--color-border-tertiary)}
+.at-row:last-child{border-bottom:none}
+.score-bar{height:4px;border-radius:2px;background:var(--color-background-secondary);overflow:hidden;flex:1}
+.score-fill{height:100%;border-radius:2px}
+.cb-card{border:0.5px solid var(--color-border-warning);border-radius:var(--border-radius-md);background:var(--color-background-warning);padding:12px 14px}
+.cb-fields{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0}
+.cb-field label{display:block;font-size:10px;color:var(--color-text-secondary);margin-bottom:3px}
+.cb-field input,.cb-field select{width:100%;padding:5px 8px;font-size:11px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:var(--color-background-primary);color:var(--color-text-primary);font-family:var(--font-sans)}
+.cb-field.full{grid-column:1/-1}
+.vm-table{width:100%;border-collapse:collapse}
+.vm-table th{font-size:10px;font-weight:500;color:var(--color-text-secondary);text-transform:uppercase;letter-spacing:.04em;padding:8px 12px;border-bottom:0.5px solid var(--color-border-tertiary);text-align:left;background:var(--color-background-primary);white-space:nowrap;position:sticky;top:0}
+.vm-table td{font-size:11px;color:var(--color-text-primary);padding:8px 12px;border-bottom:0.5px solid var(--color-border-tertiary);vertical-align:middle}
+.vm-table tr:hover td{background:var(--color-background-secondary);cursor:pointer}
+</style>
+</head>
+<body>
+
+<div class="app">
+<div class="sidebar">
+  <div class="logo">
+    <div class="logo-mark"><i class="ti ti-shield-check" aria-hidden="true"></i></div>
+    <div><div class="logo-text">VeriFlow</div><div class="logo-sub">AP verification</div></div>
+  </div>
+  <div class="nav-section">
+    <div class="nav-label">Invoices</div>
+    <div class="ni" id="nav-queue" onclick="APP.setView('queue')"><i class="ti ti-alert-circle" aria-hidden="true"></i> Review queue <span class="nbadge nb-d" id="queue-badge">6</span></div>
+    <div class="ni" id="nav-cleared" onclick="APP.setView('cleared')"><i class="ti ti-circle-check" aria-hidden="true"></i> Cleared today <span class="nbadge nb-s">207</span></div>
+  </div>
+  <div class="nav-section">
+    <div class="nav-label">Vendors</div>
+    <div class="ni" id="nav-vendors" onclick="APP.setView('vendors')"><i class="ti ti-building" aria-hidden="true"></i> Vendor master <span class="nbadge nb-g">1,842</span></div>
+    <div class="ni" id="nav-sanctions" onclick="APP.setView('sanctions')"><i class="ti ti-shield" aria-hidden="true"></i> Sanctions</div>
+  </div>
+  <div class="nav-section">
+    <div class="nav-label">Analytics</div>
+    <div class="ni"><i class="ti ti-chart-bar" aria-hidden="true"></i> Reports</div>
+    <div class="ni"><i class="ti ti-settings" aria-hidden="true"></i> Settings</div>
+  </div>
+  <div class="clock-block">
+    <div class="clock-label">Next batch cutoff</div>
+    <div class="clock-val">11:00 PM</div>
+    <div class="clock-sub">3h 24m remaining</div>
+    <div class="clock-bar"><div class="clock-fill"></div></div>
+  </div>
+</div>
+<div class="main" id="main"></div>
+</div>
+
+<script>
+const DATA = {
+  invoices: [
+    { id:"INV-2026-8841", vendor:"Meridian Logistics Ltd.", amount:"$142,500.00", channel:"email", po:"PO-44821", date:"Jun 27, 2026", severity:"d",
+      flagLabel:"Bank details changed",
+      checks:{ identity:{r:"ok",label:"Verified",det:"Companies House UK #09341821"}, sanctions:{r:"ok",label:"Clear",det:"OFAC · EU · UN screened 4:12 PM"}, banking:{r:"fail",label:"Changed",det:"Routing & account differ from file"}, po:{r:"ok",label:"Matched",det:"3-way match · GR confirmed"} },
+      score:87,
+      bank:{ file:{routing:"021000021",acct:"&bull;&bull;4471",bank:"JPMorgan Chase"}, inv:{routing:"026009593",acct:"&bull;&bull;8812",bank:"Bank of America"}, lastPaid:"Jun 13, 2026", src:"Jun 26 &middot; email &middot; ap@meridian-Iogistics.com" },
+      pipeline:[ {n:"Intake",s:"done",note:"Email · PDF parsed",t:"7:02 AM"}, {n:"Extraction",s:"done",note:"14 fields · conf. 0.98",t:"7:02 AM"}, {n:"Identity",s:"done",note:"Registry match",t:"7:03 AM"}, {n:"Sanctions",s:"done",note:"No matches",t:"7:03 AM"}, {n:"Banking",s:"blocked",note:"Change detected",t:"7:03 AM"}, {n:"PO match",s:"pending",note:"Awaiting clearance",t:"&mdash;"}, {n:"Approval",s:"pending",note:"Awaiting review",t:"&mdash;"}, {n:"Batch",s:"pending",note:"Cutoff 11:00 PM",t:"&mdash;"} ],
+      audit:[ {t:"7:02 AM",e:"Invoice received via email",d:"From ap@meridian-Iogistics.com &middot; Subject: Invoice #8841 for PO-44821",c:"#378ADD"}, {t:"7:02 AM",e:"Document classified",d:"Type: invoice &middot; Confidence 0.98 &middot; 14 fields extracted",c:"#378ADD"}, {t:"7:03 AM",e:"Identity verified",d:"Companies House UK #09341821 &middot; Active entity",c:"#639922"}, {t:"7:03 AM",e:"Sanctions &mdash; clear",d:"No matches &middot; OFAC &middot; EU Consolidated &middot; UN",c:"#639922"}, {t:"7:03 AM",e:"Banking detail change detected",d:"Routing 021000021 &rarr; 026009593 &middot; Sender domain anomaly flagged",c:"#e24b4a"}, {t:"7:03 AM",e:"Routed to review queue",d:"Assigned to AP fraud review &middot; SLA 3h before batch",c:"#ef9f27"} ] },
+    { id:"INV-2026-8839", vendor:"Praxis Staffing Group", amount:"$28,750.00", channel:"portal", po:null, date:"Jun 27, 2026", severity:"w",
+      flagLabel:"New vendor",
+      checks:{ identity:{r:"warn",label:"Pending",det:"Registry lookup in progress"}, sanctions:{r:"ok",label:"Clear",det:"No matches at intake"}, banking:{r:"ok",label:"Recorded",det:"First invoice — on file"}, po:{r:"warn",label:"No PO",det:"Non-PO · manual coding required"} },
+      score:42,
+      newVendor:{ taxId:"47-2918830", registry:"EIN verified &middot; state registry in progress", via:"Vendor portal &middot; Jun 26, 2026", prior:"None" },
+      pipeline:[ {n:"Intake",s:"done",note:"Portal upload",t:"9:14 AM"}, {n:"Extraction",s:"done",note:"10 fields · conf. 0.95",t:"9:14 AM"}, {n:"Identity",s:"active",note:"Registry lookup running",t:"9:15 AM"}, {n:"Sanctions",s:"done",note:"No matches",t:"9:15 AM"}, {n:"Banking",s:"done",note:"First invoice recorded",t:"9:15 AM"}, {n:"PO match",s:"done",note:"Non-PO noted",t:"9:15 AM"}, {n:"Approval",s:"pending",note:"Awaiting identity",t:"&mdash;"}, {n:"Batch",s:"pending",note:"Cutoff 11:00 PM",t:"&mdash;"} ],
+      audit:[ {t:"9:14 AM",e:"Invoice received via vendor portal",d:"Self-registered &middot; EIN 47-2918830",c:"#378ADD"}, {t:"9:15 AM",e:"Identity verification started",d:"New vendor &middot; EIN lookup dispatched to LexisNexis",c:"#ef9f27"}, {t:"9:15 AM",e:"Sanctions &mdash; clear",d:"No matches",c:"#639922"}, {t:"9:15 AM",e:"Routed to review queue",d:"New vendor pending confirmation",c:"#ef9f27"} ] },
+    { id:"INV-2026-8835", vendor:"Kovacs &amp; Bauer GmbH", amount:"$9,200.00", channel:"edi", po:"PO-44790", date:"Jun 27, 2026", severity:"d",
+      flagLabel:"Sanctions hit",
+      checks:{ identity:{r:"ok",label:"Verified",det:"Handelsregister DE #HRB 219034"}, sanctions:{r:"fail",label:"Hit — EU list",det:"Jaro-Winkler score 0.91"}, banking:{r:"ok",label:"On file",det:"IBAN DE44 5001 0517 unchanged"}, po:{r:"ok",label:"Matched",det:"3-way match · GR confirmed"} },
+      score:95,
+      sanctions:{ matched:"Kovacs &amp; Bauer GmbH", entry:"Kovacs u. Bauer GmbH", list:"EU Consolidated &middot; Reg. (EU) 833/2014", score:"0.91", added:"Jun 19, 2026", algo:"Jaro-Winkler + entity normalization" },
+      pipeline:[ {n:"Intake",s:"done",note:"EDI 810",t:"6:48 AM"}, {n:"Extraction",s:"done",note:"Structured EDI",t:"6:48 AM"}, {n:"Identity",s:"done",note:"Registry match",t:"6:49 AM"}, {n:"Sanctions",s:"blocked",note:"EU list · 0.91",t:"6:49 AM"}, {n:"Banking",s:"done",note:"Matches file",t:"6:49 AM"}, {n:"PO match",s:"done",note:"3-way match",t:"6:49 AM"}, {n:"Approval",s:"pending",note:"Compliance required",t:"&mdash;"}, {n:"Batch",s:"pending",note:"Blocked",t:"&mdash;"} ],
+      audit:[ {t:"6:48 AM",e:"Invoice received via EDI",d:"TXN-29841 &middot; EDI 810 &middot; 1 line item",c:"#378ADD"}, {t:"6:49 AM",e:"Identity verified",d:"Handelsregister DE #HRB 219034",c:"#639922"}, {t:"6:49 AM",e:"Sanctions hit &mdash; EU Consolidated List",d:"Matched: Kovacs u. Bauer GmbH &middot; Added Jun 19 &middot; Score 0.91",c:"#e24b4a"}, {t:"6:49 AM",e:"Routed to review queue",d:"Compliance escalation required &middot; payment blocked",c:"#e24b4a"} ] },
+    { id:"INV-2026-8829", vendor:"Talford Media Inc.", amount:"$4,100.00", channel:"email", po:"PO-44802", date:"Jun 27, 2026", severity:"w",
+      flagLabel:"Amount mismatch",
+      checks:{ identity:{r:"ok",label:"Verified",det:"SEC EDGAR · active entity"}, sanctions:{r:"ok",label:"Clear",det:"No matches"}, banking:{r:"ok",label:"On file",det:"Matches vendor master"}, po:{r:"fail",label:"Mismatch",det:"Invoice $4,100 · PO $3,800 · Δ$300"} },
+      score:28,
+      po_evidence:{ inv:"$4,100.00", po:"$3,800.00", delta:"$300.00", line:"Professional services &middot; Mar&ndash;Apr 2026", note:"Vendor may have added travel expenses not on PO" },
+      pipeline:[ {n:"Intake",s:"done",note:"Email · PDF parsed",t:"10:31 AM"}, {n:"Extraction",s:"done",note:"11 fields · conf. 0.97",t:"10:31 AM"}, {n:"Identity",s:"done",note:"SEC EDGAR match",t:"10:32 AM"}, {n:"Sanctions",s:"done",note:"No matches",t:"10:32 AM"}, {n:"Banking",s:"done",note:"Matches vendor master",t:"10:32 AM"}, {n:"PO match",s:"blocked",note:"Δ$300 overage",t:"10:32 AM"}, {n:"Approval",s:"pending",note:"Awaiting PO sign-off",t:"&mdash;"}, {n:"Batch",s:"pending",note:"Cutoff 11:00 PM",t:"&mdash;"} ],
+      audit:[ {t:"10:31 AM",e:"Invoice received via email",d:"From billing@talfordmedia.com &middot; Invoice TM-2241",c:"#378ADD"}, {t:"10:32 AM",e:"Identity verified",d:"SEC EDGAR &middot; active",c:"#639922"}, {t:"10:32 AM",e:"PO amount mismatch",d:"Invoice $4,100 vs PO-44802 $3,800 &middot; delta $300",c:"#ef9f27"}, {t:"10:32 AM",e:"Routed to review queue",d:"PO approval required",c:"#ef9f27"} ] },
+    { id:"INV-2026-8821", vendor:"Solvay Technical Partners", amount:"$6,850.00", channel:"email", po:"PO-44799", date:"Jun 27, 2026", severity:"w",
+      flagLabel:"Possible duplicate",
+      checks:{ identity:{r:"ok",label:"Verified",det:"Delaware SoS · active"}, sanctions:{r:"ok",label:"Clear",det:"No matches"}, banking:{r:"ok",label:"On file",det:"Matches vendor master"}, po:{r:"warn",label:"Possible dupe",det:"INV-2026-8744 · same amount Jun 14"} },
+      score:34,
+      duplicate:{ this_inv:"INV-2026-8821 &middot; $6,850 &middot; PO-44799", prior:"INV-2026-8744 &middot; $6,850 &middot; PO-44799 &middot; paid Jun 14", basis:"Same vendor, amount, and PO reference" },
+      pipeline:[ {n:"Intake",s:"done",note:"Email · PDF",t:"11:04 AM"}, {n:"Extraction",s:"done",note:"9 fields · conf. 0.96",t:"11:04 AM"}, {n:"Identity",s:"done",note:"Registry match",t:"11:05 AM"}, {n:"Sanctions",s:"done",note:"No matches",t:"11:05 AM"}, {n:"Banking",s:"done",note:"Matches file",t:"11:05 AM"}, {n:"PO match",s:"blocked",note:"Potential duplicate",t:"11:05 AM"}, {n:"Approval",s:"pending",note:"Awaiting review",t:"&mdash;"}, {n:"Batch",s:"pending",note:"Cutoff 11:00 PM",t:"&mdash;"} ],
+      audit:[ {t:"11:04 AM",e:"Invoice received via email",d:"From ar@solvaytechpartners.com &middot; Invoice STP-0991",c:"#378ADD"}, {t:"11:05 AM",e:"Possible duplicate detected",d:"INV-2026-8744 paid Jun 14 &middot; same vendor, amount, PO",c:"#ef9f27"}, {t:"11:05 AM",e:"Routed to review queue",d:"Duplicate review required",c:"#ef9f27"} ] },
+    { id:"INV-2026-8818", vendor:"Irongate Consulting LLC", amount:"$215,000.00", channel:"email", po:null, date:"Jun 27, 2026", severity:"d",
+      flagLabel:"Bank details changed",
+      checks:{ identity:{r:"ok",label:"Verified",det:"Delaware SoS · active LLC"}, sanctions:{r:"ok",label:"Clear",det:"No matches"}, banking:{r:"fail",label:"Changed",det:"Account on file differs"}, po:{r:"warn",label:"No PO",det:"Non-PO professional services"} },
+      score:91,
+      bank:{ file:{routing:"021000089",acct:"&bull;&bull;7730",bank:"Citibank"}, inv:{routing:"021000021",acct:"&bull;&bull;2291",bank:"JPMorgan Chase"}, lastPaid:"May 31, 2026", src:"Jun 25 &middot; email &middot; finance@irongate-consulting.co" },
+      pipeline:[ {n:"Intake",s:"done",note:"Email · PDF parsed",t:"8:51 AM"}, {n:"Extraction",s:"done",note:"12 fields · conf. 0.97",t:"8:51 AM"}, {n:"Identity",s:"done",note:"Registry match",t:"8:52 AM"}, {n:"Sanctions",s:"done",note:"No matches",t:"8:52 AM"}, {n:"Banking",s:"blocked",note:"Change detected",t:"8:52 AM"}, {n:"PO match",s:"done",note:"Non-PO noted",t:"8:52 AM"}, {n:"Approval",s:"pending",note:"Awaiting callback",t:"&mdash;"}, {n:"Batch",s:"pending",note:"Cutoff 11:00 PM",t:"&mdash;"} ],
+      audit:[ {t:"8:51 AM",e:"Invoice received via email",d:"From finance@irongate-consulting.co &middot; Invoice IG-0118",c:"#378ADD"}, {t:"8:52 AM",e:"Identity verified",d:"Delaware SoS &middot; active LLC",c:"#639922"}, {t:"8:52 AM",e:"Banking detail change &mdash; $215K",d:"Routing 021000089&rarr;021000021 &middot; high-value flag",c:"#e24b4a"}, {t:"8:52 AM",e:"Routed to review queue &mdash; priority",d:"High-value + bank change &middot; dual approval required",c:"#e24b4a"} ] }
+  ],
+  cleared: [
+    { id:"INV-2026-8840", vendor:"Accenture LLP", amount:"$87,000.00", channel:"edi", po:"PO-44820", clearedAt:"7:04 AM",
+      checks:{ identity:{r:"ok",label:"Verified",det:"Delaware SoS · Vendor #4421"}, sanctions:{r:"ok",label:"Clear",det:"OFAC · EU · UN screened 7:03 AM"}, banking:{r:"ok",label:"On file",det:"Citibank ••9201 · matches Jun 13"}, po:{r:"ok",label:"Matched",det:"3-way match · GR confirmed 7:01 AM"} },
+      score:4,
+      timeline:[ {t:"7:01 AM",l:"GR confirmed"}, {t:"7:02 AM",l:"EDI received"}, {t:"7:03 AM",l:"All checks passed"}, {t:"7:04 AM",l:"Cleared"} ],
+      pipeline:[ {n:"Intake",s:"done",note:"EDI 810",t:"7:02 AM"}, {n:"Extraction",s:"done",note:"12 fields · conf. 1.00",t:"7:02 AM"}, {n:"Identity",s:"done",note:"Registry match",t:"7:03 AM"}, {n:"Sanctions",s:"done",note:"No matches",t:"7:03 AM"}, {n:"Banking",s:"done",note:"Matches file",t:"7:03 AM"}, {n:"PO match",s:"done",note:"3-way match",t:"7:03 AM"}, {n:"Approval",s:"done",note:"Auto-cleared",t:"7:04 AM"}, {n:"Batch",s:"active",note:"Queued for 11:00 PM",t:"11:00 PM"} ],
+      audit:[ {t:"7:02 AM",e:"Invoice received via EDI",d:"TXN-29840 &middot; EDI 810",c:"#378ADD"}, {t:"7:03 AM",e:"Identity verified",d:"Delaware SoS &middot; active entity &middot; Vendor #4421",c:"#639922"}, {t:"7:03 AM",e:"Sanctions &mdash; clear",d:"No matches across all 7 lists",c:"#639922"}, {t:"7:03 AM",e:"Banking details &mdash; on file",d:"Citibank &bull;&bull;9201 &middot; matches Jun 13 payment",c:"#639922"}, {t:"7:03 AM",e:"3-way PO match confirmed",d:"Invoice = PO-44820 = GR &middot; no discrepancies",c:"#639922"}, {t:"7:04 AM",e:"Auto-cleared for batch",d:"All checks passed in 2 min 14 sec &middot; queued for 11:00 PM",c:"#639922"} ] }
+  ],
+  vendors: [
+    {id:"V-4421",name:"Accenture LLP",tax:"13-4923130",co:"US",status:"active",sanctions:"clear",banking:"on file",risk:"low",lastPaid:"Jun 27",spend:"$4.2M"},
+    {id:"V-3812",name:"Meridian Logistics Ltd.",tax:"GB-093418-21",co:"UK",status:"active",sanctions:"clear",banking:"&#9888; change flagged",risk:"high",lastPaid:"Jun 13",spend:"$8.1M"},
+    {id:"V-5501",name:"Solvay Technical Partners",tax:"47-1029384",co:"US",status:"active",sanctions:"clear",banking:"on file",risk:"low",lastPaid:"Jun 14",spend:"$980K"},
+    {id:"V-6644",name:"Kovacs &amp; Bauer GmbH",tax:"DE-HRB219034",co:"DE",status:"sanctioned",sanctions:"EU list hit",banking:"on file",risk:"critical",lastPaid:"Jun 21",spend:"$420K"},
+    {id:"V-7729",name:"Irongate Consulting LLC",tax:"82-4410293",co:"US",status:"active",sanctions:"clear",banking:"&#9888; change flagged",risk:"high",lastPaid:"May 31",spend:"$1.9M"},
+    {id:"V-8801",name:"Talford Media Inc.",tax:"94-2918830",co:"US",status:"active",sanctions:"clear",banking:"on file",risk:"low",lastPaid:"Jun 20",spend:"$610K"},
+    {id:"V-2211",name:"Praxis Staffing Group",tax:"47-2918830",co:"US",status:"pending",sanctions:"clear",banking:"on file",risk:"medium",lastPaid:"&mdash;",spend:"$0"},
+    {id:"V-3300",name:"Brightpath Software Co.",tax:"56-3812901",co:"US",status:"active",sanctions:"clear",banking:"on file",risk:"low",lastPaid:"Jun 25",spend:"$2.3M"},
+    {id:"V-4918",name:"Novachem AG",tax:"CHE-112.340.229",co:"CH",status:"active",sanctions:"clear",banking:"on file",risk:"low",lastPaid:"Jun 22",spend:"$1.1M"},
+    {id:"V-5544",name:"Eastwick Freight Ltd.",tax:"GB-044821-09",co:"UK",status:"active",sanctions:"clear",banking:"on file",risk:"low",lastPaid:"Jun 26",spend:"$3.4M"},
+  ]
+};
+
+const S = { view:"queue", selId:null, dtab:"overview", resolved:{} };
+
+function ci(r){ return r==="ok"?'<i class="ti ti-circle-check" style="font-size:12px" aria-hidden="true"></i>':r==="fail"?'<i class="ti ti-circle-x" style="font-size:12px" aria-hidden="true"></i>':'<i class="ti ti-alert-circle" style="font-size:12px" aria-hidden="true"></i>'; }
+function scoreColor(s){ return s>=80?"#e24b4a":s>=40?"#ef9f27":"#639922"; }
+
+function checksHTML(checks){
+  return ['identity','sanctions','banking','po'].map(k=>{
+    const c=checks[k]; const cls=c.r==="ok"?"ok":c.r==="fail"?"fail":"warn";
+    const label=k==="po"?"PO match":k[0].toUpperCase()+k.slice(1);
+    return `<div class="cc"><div class="cc-name ${cls}">${ci(c.r)} ${label}</div><div class="cc-res ${cls}">${c.label}</div><div class="cc-det">${c.det}</div></div>`;
+  }).join("");
+}
+
+function scoreHTML(s){
+  return `<div style="display:flex;align-items:center;gap:12px;padding:10px 18px;border-bottom:0.5px solid var(--color-border-tertiary)">
+    <span style="font-size:10px;color:var(--color-text-secondary);width:68px;flex-shrink:0">Risk score</span>
+    <div class="score-bar"><div class="score-fill" style="width:${s}%;background:${scoreColor(s)}"></div></div>
+    <span style="font-size:11px;font-weight:500;min-width:36px;text-align:right;color:${scoreColor(s)}">${s}/100</span>
+  </div>`;
+}
+
+function pipelineHTML(pipeline){
+  const bars = pipeline.map((p,i)=>`<div class="ps"><div class="psi psi-${p.s}"><div class="pnum-${p.s}">${i+1}</div><div class="pname-${p.s}">${p.n}</div></div></div>`).join("");
+  const rows = pipeline.map(p=>{
+    const lbl=p.s==="done"?"Done":p.s==="blocked"?"Blocked":p.s==="active"?"Running":"Waiting";
+    const cls=p.s==="done"?"ok":p.s==="blocked"?"fail":p.s==="active"?"warn":"";
+    return `<div class="ptrow"><span style="width:110px;flex-shrink:0;color:var(--color-text-secondary)">${p.n}</span><span class="${cls}" style="width:68px;flex-shrink:0;font-weight:500">${lbl}</span><span style="flex:1;font-size:10px;color:var(--color-text-secondary)">${p.note}</span><span style="font-size:10px;color:var(--color-text-secondary)">${p.t}</span></div>`;
+  }).join("");
+  return `<div style="padding:14px 18px"><div class="slabel">Pipeline stages</div><div class="pipe-row">${bars}</div><div class="ptable">${rows}</div></div>`;
+}
+
+function auditHTML(audit){
+  return `<div style="padding:12px 18px"><div class="slabel">Audit trail</div>${audit.map((e,i)=>`<div class="at-row"><span style="font-size:10px;color:var(--color-text-secondary);width:52px;flex-shrink:0;padding-top:2px">${e.t}</span><div style="display:flex;flex-direction:column;align-items:center;width:14px;flex-shrink:0"><div style="width:7px;height:7px;border-radius:50%;background:${e.c};flex-shrink:0;margin-top:3px"></div>${i<audit.length-1?'<div style="flex:1;width:1px;background:var(--color-border-tertiary);margin-top:3px;min-height:12px"></div>':''}</div><div style="flex:1"><div style="font-size:12px;font-weight:500;color:var(--color-text-primary);margin-bottom:1px">${e.e}</div><div style="font-size:10px;color:var(--color-text-secondary);line-height:1.4">${e.d}</div></div></div>`).join("")}</div>`;
+}
+
+function evidenceHTML(inv){
+  if(S.resolved[inv.id]) return `<div style="margin:12px 18px;padding:14px;border-radius:var(--border-radius-md);background:var(--color-background-success);border:0.5px solid var(--color-border-success);display:flex;align-items:center;gap:10px"><i class="ti ti-circle-check" style="font-size:22px;color:var(--color-text-success)" aria-hidden="true"></i><div><div style="font-size:13px;font-weight:500;color:var(--color-text-success)">Cleared for batch</div><div style="font-size:11px;color:var(--color-text-success);margin-top:1px">Out-of-band verification confirmed &middot; queued for 11:00 PM</div></div></div>`;
+  if(inv.bank){
+    const b=inv.bank;
+    return `<div class="section"><div class="slabel">Banking detail change</div><div class="ecard ecard-d">
+      <div class="erow"><span class="ek">On file (last paid ${b.lastPaid})</span><span class="ev ev-s">${b.file.bank} &middot; ${b.file.acct} &middot; RTN ${b.file.routing}</span></div>
+      <div class="erow"><span class="ek">On this invoice</span><span class="ev ev-d">${b.inv.bank} &middot; ${b.inv.acct} &middot; RTN ${b.inv.routing}</span></div>
+      <div class="diff"><div class="diff-old">&minus; RTN: ${b.file.routing} (${b.file.bank})</div><div class="diff-new">+ RTN: ${b.inv.routing} (${b.inv.bank})</div></div>
+      <div class="erow" style="margin-top:8px"><span class="ek">Change source</span><span class="ev ev-d">${b.src}</span></div>
+      ${inv.id==="INV-2026-8841"?'<div style="margin-top:7px;padding:5px 8px;border-radius:6px;background:rgba(226,75,74,0.12);font-size:10px;color:var(--color-text-danger)"><i class="ti ti-alert-triangle" style="font-size:11px;vertical-align:-2px" aria-hidden="true"></i> Sender domain <code style="font-family:var(--font-mono)">meridian-Iogistics.com</code> &mdash; capital I substituted for lowercase l</div>':""}
+    </div></div>
+    <div class="section"><div class="slabel">Out-of-band verification required</div><div class="cb-card">
+      <div style="font-size:12px;font-weight:500;color:var(--color-text-warning);margin-bottom:8px;display:flex;align-items:center;gap:5px"><i class="ti ti-phone" style="font-size:13px" aria-hidden="true"></i> Callback &mdash; do not accept change from the email alone</div>
+      ${[`Call vendor's number on file &mdash; not any number in the email`,`Confirm recent bank switch to ${b.inv.bank} RTN &middot;&middot;&middot;${b.inv.routing.slice(-4)}`,`Confirm account ends &middot;&middot;&middot;${b.inv.acct.slice(-4)}`,"Log the call details below"].map((step,i)=>`<div style="display:flex;align-items:flex-start;gap:7px;margin-bottom:6px;font-size:11px"><div style="width:16px;height:16px;border-radius:50%;background:var(--color-background-primary);border:0.5px solid var(--color-border-warning);display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:500;color:var(--color-text-warning);flex-shrink:0;margin-top:1px">${i+1}</div><span style="color:var(--color-text-primary)">${step}</span></div>`).join("")}
+      <div class="cb-fields">
+        <div class="cb-field"><label>Called number</label><input type="text" placeholder="+1 (212) 555-0191" /></div>
+        <div class="cb-field"><label>Spoke with</label><input type="text" placeholder="Contact name" /></div>
+        <div class="cb-field"><label>Time of call</label><input type="text" placeholder="7:45 PM" /></div>
+        <div class="cb-field"><label>Outcome</label><select><option value="">&#8212; select &#8212;</option><option>Confirmed &mdash; vendor verified the change</option><option>Denied &mdash; vendor did NOT make this change</option><option>No answer</option></select></div>
+        <div class="cb-field full"><label>Notes</label><input type="text" placeholder="Any additional notes" /></div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn-ok" onclick="APP.approveCallback('${inv.id}')">Mark verified &amp; clear for batch</button>
+        <button class="btn-d">Flag as fraud &mdash; block payment</button>
+      </div>
+    </div></div>`;
+  }
+  if(inv.sanctions){
+    const s=inv.sanctions;
+    return `<div class="section"><div class="slabel">Sanctions match detail</div><div class="ecard ecard-d">
+      <div class="erow"><span class="ek">Vendor name</span><span class="ev">${s.matched}</span></div>
+      <div class="erow"><span class="ek">List entry</span><span class="ev ev-d">${s.entry}</span></div>
+      <div class="erow"><span class="ek">List</span><span class="ev ev-d" style="max-width:56%;text-align:right">${s.list}</span></div>
+      <div class="erow"><span class="ek">Match score</span><span class="ev ev-d">${s.score} / 1.00</span></div>
+      <div class="erow"><span class="ek">Entry added</span><span class="ev">${s.added}</span></div>
+      <div class="erow"><span class="ek">Algorithm</span><span class="ev" style="color:var(--color-text-secondary);font-family:var(--font-mono);font-size:10px">${s.algo}</span></div>
+    </div></div>`;
+  }
+  if(inv.newVendor){
+    const v=inv.newVendor;
+    return `<div class="section"><div class="slabel">New vendor &mdash; identity verification</div><div class="ecard ecard-w">
+      <div class="erow"><span class="ek">Tax ID (EIN)</span><span class="ev">${v.taxId}</span></div>
+      <div class="erow"><span class="ek">Registry status</span><span class="ev ev-w">${v.registry}</span></div>
+      <div class="erow"><span class="ek">Submitted via</span><span class="ev">${v.via}</span></div>
+      <div class="erow"><span class="ek">Prior payments</span><span class="ev">${v.prior}</span></div>
+    </div></div>`;
+  }
+  if(inv.po_evidence){
+    const p=inv.po_evidence;
+    return `<div class="section"><div class="slabel">PO amount mismatch</div><div class="ecard ecard-w">
+      <div class="erow"><span class="ek">Invoice amount</span><span class="ev ev-w">${p.inv}</span></div>
+      <div class="erow"><span class="ek">PO amount (${inv.po})</span><span class="ev ev-s">${p.po}</span></div>
+      <div class="erow"><span class="ek">Overage</span><span class="ev ev-w">${p.delta}</span></div>
+      <div class="erow"><span class="ek">PO line</span><span class="ev">${p.line}</span></div>
+      <div class="erow"><span class="ek">Note</span><span class="ev" style="color:var(--color-text-secondary)">${p.note}</span></div>
+    </div></div>`;
+  }
+  if(inv.duplicate){
+    const d=inv.duplicate;
+    return `<div class="section"><div class="slabel">Possible duplicate</div><div class="ecard ecard-w">
+      <div class="erow"><span class="ek">This invoice</span><span class="ev">${d.this_inv}</span></div>
+      <div class="erow"><span class="ek">Prior invoice</span><span class="ev ev-w">${d.prior}</span></div>
+      <div class="erow"><span class="ek">Match basis</span><span class="ev">${d.basis}</span></div>
+    </div></div>`;
+  }
+  return "";
+}
+
+function actionBarHTML(inv){
+  if(S.resolved[inv.id]) return "";
+  if(inv.bank) return `<div class="abar"><button class="btn-d">Escalate &mdash; do not pay</button><button class="btn-s" onclick="APP.switchTab('pipeline')">View pipeline</button></div>`;
+  if(inv.sanctions) return `<div class="abar"><button class="btn-d">Block &amp; escalate to compliance</button><button class="btn-s" onclick="APP.switchTab('audit')">Audit trail</button></div>`;
+  if(inv.newVendor) return `<div class="abar"><button class="btn-p">Request verification</button><button class="btn-s">Hold for next batch</button></div>`;
+  if(inv.po_evidence) return `<div class="abar"><button class="btn-p">Approve with exception</button><button class="btn-s">Request PO amendment</button></div>`;
+  if(inv.duplicate) return `<div class="abar"><button class="btn-p">Investigate</button><button class="btn-d">Reject as duplicate</button></div>`;
+  return "";
+}
+
+function detailHeaderHTML(inv, pillHTML){
+  const chan = inv.channel==="edi"?"EDI feed":inv.channel==="portal"?"Vendor portal":"Email";
+  return `<div class="dhead"><div class="dh-row"><span class="dh-vendor">${inv.vendor}</span><span style="font-size:15px;font-weight:500;color:var(--color-text-primary)">${inv.amount}</span></div>
+    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">${pillHTML}<span style="font-size:10px;color:var(--color-text-secondary)">${inv.id}</span><span style="font-size:10px;color:var(--color-text-secondary)">&middot;</span><span style="font-size:10px;color:var(--color-text-secondary)">${chan}</span>${inv.po?`<span style="font-size:10px;color:var(--color-text-secondary)">&middot; ${inv.po}</span>`:""}</div>
+  </div>`;
+}
+
+function tabBarHTML(){
+  return `<div class="dtabs">
+    <div class="dt ${S.dtab==="overview"?"active":""}" onclick="APP.switchTab('overview')">Overview</div>
+    <div class="dt ${S.dtab==="pipeline"?"active":""}" onclick="APP.switchTab('pipeline')">Pipeline stages</div>
+    <div class="dt ${S.dtab==="audit"?"active":""}" onclick="APP.switchTab('audit')">Audit trail</div>
+  </div>`;
+}
+
+function renderFlaggedDetail(inv){
+  const isRes = S.resolved[inv.id];
+  const pill = isRes ? `<span class="pill p-s">Cleared for batch</span>` : inv.severity==="d" ? `<span class="pill p-d">${inv.flagLabel}</span>` : `<span class="pill p-w">${inv.flagLabel}</span>`;
+  let body;
+  if(S.dtab==="pipeline") body = pipelineHTML(inv.pipeline);
+  else if(S.dtab==="audit") body = auditHTML(inv.audit);
+  else body = `<div class="checks-row">${checksHTML(inv.checks)}</div>${scoreHTML(inv.score)}${evidenceHTML(inv)}${actionBarHTML(inv)}`;
+  return detailHeaderHTML(inv, pill) + tabBarHTML() + `<div class="dpane">${body}</div>`;
+}
+
+function renderClearedDetail(inv){
+  const pill = `<span class="pill p-s">Auto-cleared ${inv.clearedAt}</span>`;
+  let body;
+  if(S.dtab==="pipeline") body = pipelineHTML(inv.pipeline);
+  else if(S.dtab==="audit") body = auditHTML(inv.audit);
+  else body = `
+    <div style="margin:14px 18px;padding:14px;border-radius:var(--border-radius-md);background:var(--color-background-success);border:0.5px solid var(--color-border-success);display:flex;align-items:center;gap:12px">
+      <i class="ti ti-circle-check" style="font-size:28px;color:var(--color-text-success);flex-shrink:0" aria-hidden="true"></i>
+      <div><div style="font-size:14px;font-weight:500;color:var(--color-text-success)">Auto-cleared at ${inv.clearedAt} &mdash; no human review required</div><div style="font-size:11px;color:var(--color-text-success);margin-top:3px">All 4 checks passed &middot; cycle time 2 min 14 sec &middot; queued for 11:00 PM batch</div></div>
+    </div>
+    <div class="checks-row">${checksHTML(inv.checks)}</div>
+    ${scoreHTML(inv.score)}
+    <div class="section"><div class="slabel">Timeline</div><div style="display:flex">${inv.timeline.map((t,i)=>`<div style="flex:1;text-align:center;padding:10px 4px;background:var(--color-background-success);${i===0?"border-radius:var(--border-radius-md) 0 0 var(--border-radius-md)":""}${i===inv.timeline.length-1?"border-radius:0 var(--border-radius-md) var(--border-radius-md) 0":""}${i<inv.timeline.length-1?"border-right:0.5px solid var(--color-border-success)":""}"><div style="font-size:12px;font-weight:500;color:var(--color-text-success)">${t.t}</div><div style="font-size:10px;color:var(--color-text-success);margin-top:2px">${t.l}</div></div>`).join("")}</div></div>`;
+  return detailHeaderHTML(inv, pill) + tabBarHTML() + `<div class="dpane">${body}</div>`;
+}
+
+function renderQueue(){
+  const all = DATA.invoices;
+  const remaining = all.filter(i=>!S.resolved[i.id]).length;
+  document.getElementById("queue-badge").textContent = remaining;
+  const listRows = all.map(inv=>{
+    const isRes = S.resolved[inv.id];
+    const selCls = S.selId===inv.id ? (isRes?"sel-s":inv.severity==="d"?"sel-d":"sel-w") : "";
+    const pill = isRes ? `<span class="pill p-s">Cleared</span>` : inv.severity==="d" ? `<span class="pill p-d">${inv.flagLabel}</span>` : `<span class="pill p-w">${inv.flagLabel}</span>`;
+    return `<div class="irow ${selCls}" onclick="APP.selectInv('${inv.id}')"><div class="itop"><span class="ivendor">${inv.vendor}</span><span class="iamt">${inv.amount}</span></div><div class="imeta"><span class="iid">${inv.id} &middot; ${inv.channel}</span>${pill}</div></div>`;
+  }).join("");
+  const detail = S.selId ? renderFlaggedDetail(DATA.invoices.find(i=>i.id===S.selId)) : `<div class="detail-empty"><i class="ti ti-file-search" style="font-size:28px" aria-hidden="true"></i><span>Select an invoice to review</span></div>`;
+  return `<div class="topbar"><span class="topbar-title">Review queue &mdash; Jun 27, 2026</span><div style="display:flex;align-items:center;gap:8px"><span style="font-size:12px;color:var(--color-text-secondary)">214 invoices received</span><span style="font-size:12px;padding:3px 9px;border-radius:10px;background:var(--color-background-success);color:var(--color-text-success)"><i class="ti ti-clock" style="font-size:11px" aria-hidden="true"></i> Batch in 3h 24m</span></div></div>
+  <div class="metrics"><div class="mc"><div class="ml">Received today</div><div class="mv">214</div><div class="ms">invoices</div></div><div class="mc"><div class="ml">Auto-cleared</div><div class="mv">207</div><div class="ms">96.7% pass rate</div></div><div class="mc"><div class="ml">Needs review</div><div class="mv mv-d" id="flagged-count">${remaining}</div><div class="ms">flagged</div></div><div class="mc"><div class="ml">Avg. review time</div><div class="mv mv-w">4.2 min</div><div class="ms">per item</div></div></div>
+  <div class="content"><div class="list-col"><div class="ftabs"><div class="ft active">Flagged (${remaining})</div><div class="ft">All (214)</div><div class="ft">Cleared</div></div><div class="inv-scroll">${listRows}</div></div><div class="detail-col">${detail}</div></div>`;
+}
+
+function renderCleared(){
+  const inv = DATA.cleared[0];
+  const selCls = S.selId===inv.id ? "sel-s" : "";
+  const otherRows = [
+    ["Brightpath Software Co.","$23,100","INV-2026-8838","email"],
+    ["Eastwick Freight Ltd.","$61,400","INV-2026-8837","edi"],
+    ["Novachem AG","$14,880","INV-2026-8836","portal"],
+    ["Global Office Supplies","$3,220","INV-2026-8834","email"],
+    ["Harmon Advisory Group","$45,000","INV-2026-8833","edi"]
+  ].map(([v,a,id,ch])=>`<div class="irow"><div class="itop"><span class="ivendor">${v}</span><span class="iamt">${a}</span></div><div class="imeta"><span class="iid">${id} &middot; ${ch}</span><span class="pill p-s">Cleared</span></div></div>`).join("");
+  const detail = S.selId===inv.id ? renderClearedDetail(inv) : `<div class="detail-empty"><i class="ti ti-circle-check" style="font-size:28px;color:var(--color-text-success)" aria-hidden="true"></i><span>Select a cleared invoice</span></div>`;
+  return `<div class="topbar"><span class="topbar-title">Cleared today &mdash; Jun 27, 2026</span><span style="font-size:12px;padding:3px 9px;border-radius:10px;background:var(--color-background-success);color:var(--color-text-success)">207 invoices queued for batch</span></div>
+  <div class="metrics"><div class="mc"><div class="ml">Auto-cleared</div><div class="mv mv-s">207</div><div class="ms">no human review</div></div><div class="mc"><div class="ml">Total value</div><div class="mv">$14.2M</div><div class="ms">in tonight's batch</div></div><div class="mc"><div class="ml">Avg. cycle time</div><div class="mv">38 sec</div><div class="ms">intake to cleared</div></div><div class="mc"><div class="ml">Exceptions</div><div class="mv mv-s">0</div><div class="ms">for cleared items</div></div></div>
+  <div class="content"><div class="list-col"><div class="ftabs"><div class="ft active">Tonight's batch (207)</div><div class="ft">History</div></div><div class="inv-scroll">
+    <div class="irow ${selCls}" onclick="APP.selectInvC('${inv.id}')"><div class="itop"><span class="ivendor">${inv.vendor}</span><span class="iamt">${inv.amount}</span></div><div class="imeta"><span class="iid">${inv.id} &middot; edi</span><span class="pill p-s">Cleared ${inv.clearedAt}</span></div></div>
+    ${otherRows}<div style="padding:10px 14px;font-size:11px;color:var(--color-text-secondary);text-align:center">+ 201 more cleared invoices</div>
+  </div></div><div class="detail-col">${detail}</div></div>`;
+}
+
+function renderVendors(){
+  const riskPill={low:`<span class="pill p-s">Low</span>`,medium:`<span class="pill p-w">Medium</span>`,high:`<span class="pill p-d">High</span>`,critical:`<span class="pill p-d">Critical</span>`};
+  const statusColor={active:"var(--color-text-success)",pending:"var(--color-text-warning)",sanctioned:"var(--color-text-danger)"};
+  const rows = DATA.vendors.map(v=>`<tr>
+    <td><div style="font-size:12px;font-weight:500;color:var(--color-text-primary)">${v.name}</div><div style="font-size:10px;color:var(--color-text-secondary)">${v.id}</div></td>
+    <td style="font-family:var(--font-mono);font-size:10px;color:var(--color-text-secondary)">${v.tax}</td>
+    <td style="font-size:11px;color:var(--color-text-secondary)">${v.co}</td>
+    <td style="font-size:11px;color:${statusColor[v.status]||statusColor.active};${v.status==="sanctioned"?"font-weight:500":""}">${v.status}</td>
+    <td style="font-size:11px;${v.banking!=="on file"?"color:var(--color-text-danger);font-weight:500":"color:var(--color-text-success)"}">${v.banking}</td>
+    <td style="font-size:11px;${v.sanctions!=="clear"?"color:var(--color-text-danger);font-weight:500":"color:var(--color-text-success)"}">${v.sanctions}</td>
+    <td>${riskPill[v.risk]}</td>
+    <td style="font-size:11px;color:var(--color-text-secondary)">${v.lastPaid}</td>
+    <td style="font-size:11px;color:var(--color-text-secondary)">${v.spend}</td>
+  </tr>`).join("");
+  return `<div class="topbar"><span class="topbar-title">Vendor master</span><div style="display:flex;gap:8px"><span style="font-size:12px;color:var(--color-text-secondary);align-self:center">1,842 vendors</span><button class="btn-s" style="font-size:11px;padding:5px 10px">+ Add vendor</button><button class="btn-s" style="font-size:11px;padding:5px 10px"><i class="ti ti-download" style="font-size:12px" aria-hidden="true"></i> Export</button></div></div>
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:12px 18px;border-bottom:0.5px solid var(--color-border-tertiary)"><div class="mc"><div class="ml">Total vendors</div><div class="mv">1,842</div></div><div class="mc"><div class="ml">Active</div><div class="mv mv-s">1,836</div></div><div class="mc"><div class="ml">Bank changes flagged</div><div class="mv mv-d">2</div></div><div class="mc"><div class="ml">Sanctions flags</div><div class="mv mv-d">1</div></div></div>
+  <div style="padding:8px 14px;border-bottom:0.5px solid var(--color-border-tertiary);display:flex;align-items:center;gap:8px;background:var(--color-background-primary)"><i class="ti ti-search" style="font-size:14px;color:var(--color-text-secondary)" aria-hidden="true"></i><input type="text" placeholder="Search vendor name, ID, or tax ID&hellip;" style="flex:1;padding:5px 10px;font-size:12px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:var(--color-background-secondary);color:var(--color-text-primary);font-family:var(--font-sans)" /></div>
+  <div style="flex:1;overflow-y:auto"><table class="vm-table"><thead><tr><th>Vendor</th><th>Tax ID</th><th>Co.</th><th>Status</th><th>Banking</th><th>Sanctions</th><th>Risk</th><th>Last paid</th><th>Spend YTD</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+function renderSanctions(){
+  const lists=[["OFAC SDN","United States"],["EU Consolidated","European Union"],["UN Security Council","United Nations"],["HM Treasury","United Kingdom"],["OSFI","Canada"]];
+  return `<div class="topbar"><span class="topbar-title">Sanctions screening</span><span style="font-size:12px;padding:3px 9px;border-radius:10px;background:var(--color-background-secondary);color:var(--color-text-secondary)">Last full re-screen: today 4:12 AM</span></div>
+  <div class="metrics"><div class="mc"><div class="ml">Vendors screened</div><div class="mv">1,842</div><div class="ms">full re-screen at 4 AM</div></div><div class="mc"><div class="ml">Lists monitored</div><div class="mv">7</div><div class="ms">OFAC &middot; EU &middot; UN &middot; HM &middot; CA &middot; AU &middot; JP</div></div><div class="mc"><div class="ml">Active hits</div><div class="mv mv-d">1</div><div class="ms">compliance review required</div></div><div class="mc"><div class="ml">False positive rate</div><div class="mv mv-s">0.3%</div><div class="ms">last 90 days</div></div></div>
+  <div style="flex:1;overflow-y:auto;padding:14px 18px">
+    <div class="slabel" style="margin-bottom:10px">Active hits</div>
+    <div class="ecard ecard-d" style="margin-bottom:14px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><span style="font-size:13px;font-weight:500;color:var(--color-text-danger)">Kovacs &amp; Bauer GmbH</span><span class="pill p-d">EU Consolidated &middot; 0.91</span></div>
+      <div class="erow"><span class="ek">Vendor ID</span><span class="ev">V-6644</span></div>
+      <div class="erow"><span class="ek">Matched entry</span><span class="ev ev-d">Kovacs u. Bauer GmbH &middot; Reg. (EU) 833/2014</span></div>
+      <div class="erow"><span class="ek">Entry added to list</span><span class="ev">Jun 19, 2026</span></div>
+      <div class="erow"><span class="ek">Payment blocked since</span><span class="ev">Jun 19, 2026</span></div>
+      <div class="erow"><span class="ek">Open invoices blocked</span><span class="ev ev-d">3 invoices &middot; $27,600 total</span></div>
+      <div style="margin-top:10px;display:flex;gap:8px"><button class="btn-d">Escalate to compliance</button><button class="btn-s">View vendor record</button></div>
+    </div>
+    <div class="slabel" style="margin-bottom:8px">List coverage</div>
+    <div style="border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);overflow:hidden">
+      ${lists.map((r,i)=>`<div style="display:flex;align-items:center;gap:12px;padding:8px 14px;${i<lists.length-1?"border-bottom:0.5px solid var(--color-border-tertiary);":""}font-size:12px"><span style="width:150px;flex-shrink:0;color:var(--color-text-primary)">${r[0]}</span><span style="flex:1;font-size:11px;color:var(--color-text-secondary)">${r[1]} &middot; 1,842 vendors screened</span><span style="font-size:11px;color:var(--color-text-secondary)">Today 4:12 AM</span><span class="pill p-s" style="font-size:10px">Current</span></div>`).join("")}
+    </div>
+  </div>`;
+}
+
+const APP = {
+  setView(v){
+    S.view=v; S.selId=null; S.dtab="overview";
+    document.querySelectorAll('.ni').forEach(el=>el.classList.remove('active'));
+    const map={queue:"nav-queue",cleared:"nav-cleared",vendors:"nav-vendors",sanctions:"nav-sanctions"};
+    if(map[v]) document.getElementById(map[v]).classList.add("active");
+    this.render();
+  },
+  selectInv(id){ S.selId=id; S.dtab="overview"; this.render(); },
+  selectInvC(id){ S.selId=id; S.dtab="overview"; this.render(); },
+  switchTab(tab){ S.dtab=tab; this.render(); },
+  approveCallback(id){
+    S.resolved[id]=true;
+    const inv=DATA.invoices.find(i=>i.id===id);
+    if(inv){
+      inv.pipeline[4].s="done"; inv.pipeline[4].note="Verified via callback";
+      inv.pipeline[5].s="done"; inv.pipeline[6].s="active";
+      inv.audit.push({t:new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}),e:"Out-of-band verification logged",d:"Callback confirmed &middot; banking change verified by vendor &middot; cleared for 11:00 PM batch",c:"#639922"});
+    }
+    this.render();
+  },
+  render(){
+    const main=document.getElementById("main");
+    if(S.view==="queue") main.innerHTML=renderQueue();
+    else if(S.view==="cleared") main.innerHTML=renderCleared();
+    else if(S.view==="vendors") main.innerHTML=renderVendors();
+    else main.innerHTML=renderSanctions();
+  }
+};
+
+document.getElementById("nav-queue").classList.add("active");
+APP.render();
+APP.selectInv("INV-2026-8841");
+</script>
+</body>
+</html>
